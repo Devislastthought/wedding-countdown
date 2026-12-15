@@ -236,53 +236,93 @@
   }
   function nextEvent(now){ for (var i=0;i<EVENTS.length;i++){ if (EVENTS[i].t0>now) return EVENTS[i]; } return null; }
 
-  // 7b. draw one status card (1080 x 1920 design, scaled to any canvas size)
-  function drawCard(ctx, W, H, img, live){
-    var u = W/1080, now = Date.now();
-    var SERIF = '"Bodoni Moda","Didot",Georgia,serif', SANS = '"Hanken Grotesk",system-ui,sans-serif';
+  // 7b. status card: full-bleed photo at the back, names + live countdown in front.
+  // Design is laid out on a 1080 x 1920 grid and scaled to any 9:16 canvas.
+  var POOL = [3,1,4,5,10,11,12];           // portrait photos whose faces sit clear of the text areas
+  var SEG = 5000;                          // video: ms per photo
+  var SERIF = '"Bodoni Moda","Didot",Georgia,serif', SANS = '"Hanken Grotesk",system-ui,sans-serif';
+
+  function rr(ctx,x,y,w,h,r){
+    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+  function bgPhoto(ctx,W,H,img,zoom,alpha){
+    var sc = Math.max(W/img.width, H/img.height)*zoom, dw = img.width*sc, dh = img.height*sc;
+    ctx.globalAlpha = alpha; ctx.drawImage(img,(W-dw)/2,(H-dh)*0.4,dw,dh); ctx.globalAlpha = 1;
+  }
+
+  function drawCard(ctx, W, H, photos, t, live){
+    var u = W/1080, now = Date.now(), n = photos.length;
     ctx.fillStyle = '#16201a'; ctx.fillRect(0,0,W,H);
-    var sc = Math.max(W/img.width, H/img.height), dw = img.width*sc, dh = img.height*sc;
-    ctx.drawImage(img, (W-dw)/2, (H-dh)*0.18, dw, dh);
-    var g = ctx.createLinearGradient(0, H*0.28, 0, H*0.66);
-    g.addColorStop(0,'rgba(22,32,26,0)'); g.addColorStop(1,'rgba(22,32,26,0.96)');
-    ctx.fillStyle = g; ctx.fillRect(0, H*0.28, W, H);
-    ctx.strokeStyle = 'rgba(170,183,141,.55)'; ctx.lineWidth = 2*u; ctx.strokeRect(36*u,36*u,W-72*u,H-72*u);
 
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#f3eddf'; ctx.font = 'italic 400 '+(132*u)+'px '+SERIF; ctx.fillText('Yvette', W/2, H*0.585);
-    ctx.fillStyle = '#aab78d'; ctx.font = '400 '+(70*u)+'px '+SERIF; ctx.fillText('&', W/2, H*0.64);
-    ctx.fillStyle = '#f3eddf'; ctx.font = 'italic 400 '+(132*u)+'px '+SERIF; ctx.fillText('Theophile', W/2, H*0.715);
-    ctx.font = '400 '+(50*u)+'px '+SERIF; ctx.fillText('26 December 2026', W/2, H*0.765);
+    // 1) photo, full screen. In the video it cross-fades and slowly zooms.
+    var i = Math.floor(t/SEG)%n, local = t%SEG;
+    bgPhoto(ctx,W,H,photos[i],1+0.07*(local/SEG),1);
+    if (n>1 && local > SEG-700) bgPhoto(ctx,W,H,photos[(i+1)%n],1,(local-(SEG-700))/700);
 
-    ctx.strokeStyle = 'rgba(170,183,141,.5)'; ctx.lineWidth = 2*u;
-    ctx.beginPath(); ctx.moveTo(W*0.12, H*0.785); ctx.lineTo(W*0.88, H*0.785); ctx.stroke();
+    // 2) light scrims only where text sits, so the photo stays bright in the middle
+    var g = ctx.createLinearGradient(0,0,0,H*0.27);
+    g.addColorStop(0,'rgba(12,20,15,.82)'); g.addColorStop(1,'rgba(12,20,15,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H*0.27);
+    g = ctx.createLinearGradient(0,H*0.62,0,H);
+    g.addColorStop(0,'rgba(12,20,15,0)'); g.addColorStop(1,'rgba(12,20,15,.6)');
+    ctx.fillStyle = g; ctx.fillRect(0,H*0.62,W,H*0.38);
+
+    // 3) names, one line at the top
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 22*u;
+    var size = 124*u, parts = ['Yvette ', '&', ' Theophile'], wd;
+    for (;;){
+      ctx.font = 'italic 400 '+size+'px '+SERIF;
+      wd = parts.map(function(p){ return ctx.measureText(p).width; });
+      if (wd[0]+wd[1]+wd[2] <= W-120*u || size < 40*u) break;
+      size -= 2*u;
+    }
+    var x = (W-(wd[0]+wd[1]+wd[2]))/2, y = 205*u;
+    ctx.fillStyle = '#f3eddf'; ctx.fillText(parts[0], x, y);
+    ctx.fillStyle = '#c4d1a4'; ctx.fillText(parts[1], x+wd[0], y);
+    ctx.fillStyle = '#f3eddf'; ctx.fillText(parts[2], x+wd[0]+wd[1], y);
+    ctx.textAlign = 'center';
+    ctx.font = '400 '+(44*u)+'px '+SERIF; ctx.fillText(T('dateLine'), W/2, y+78*u);
+    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+
+    // 4) frosted-glass countdown panel
+    var cx0 = 70*u, cy0 = 1470*u, cw = 940*u, ch = 320*u;
+    ctx.save(); rr(ctx,cx0,cy0,cw,ch,44*u); ctx.clip();
+    if ('filter' in ctx){ ctx.filter = 'blur('+(26*u)+'px)'; ctx.drawImage(ctx.canvas,0,0); ctx.filter = 'none'; }
+    ctx.fillStyle = 'rgba(14,24,18,'+(('filter' in ctx)?'.52':'.72')+')'; ctx.fillRect(cx0,cy0,cw,ch);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(243,237,223,.38)'; ctx.lineWidth = 2*u; rr(ctx,cx0,cy0,cw,ch,44*u); ctx.stroke();
 
     var ev = nextEvent(now);
     if (!ev){
-      ctx.fillStyle='#f3eddf'; ctx.font='italic 400 '+(84*u)+'px '+SERIF; ctx.fillText(T('today'), W/2, H*0.88);
+      ctx.fillStyle = '#f3eddf'; ctx.font = 'italic 400 '+(80*u)+'px '+SERIF; ctx.fillText(T('today'), W/2, cy0+ch/2+26*u);
     } else {
       var diff = Math.max(0, Math.floor((ev.t0-now)/1000));
-      var d = Math.floor(diff/86400), h = Math.floor(diff%86400/3600), m = Math.floor(diff%3600/60), sec = diff%60;
-      if (!live){
-        ctx.fillStyle='#f3eddf'; ctx.font='500 '+(250*u)+'px '+SERIF; ctx.fillText(String(d), W/2, H*0.885);
-        ctx.fillStyle='#aab78d'; ctx.font='500 '+(46*u)+'px '+SANS; ctx.fillText(T('daysToGo'), W/2, H*0.922);
-      } else {
-        var vals=[d,h,m,sec], labs=[T('days'),T('hours'),T('minutes'),T('seconds')];
-        for (var i=0;i<4;i++){
-          var cx = W*(0.14+0.24*i);
-          ctx.fillStyle='#f3eddf'; ctx.font='500 '+(128*u)+'px '+SERIF; ctx.fillText(pad(vals[i]), cx, H*0.88);
-          ctx.fillStyle='#aab78d'; ctx.font='500 '+(34*u)+'px '+SANS; ctx.fillText(labs[i], cx, H*0.915);
-          if (i<3){ ctx.strokeStyle='rgba(170,183,141,.35)'; ctx.beginPath(); ctx.moveTo(W*(0.26+0.24*i),H*0.82); ctx.lineTo(W*(0.26+0.24*i),H*0.92); ctx.stroke(); }
-        }
+      var vals = [Math.floor(diff/86400), Math.floor(diff%86400/3600), Math.floor(diff%3600/60), diff%60];
+      var labs = [T('days'),T('hours'),T('minutes'),T('seconds')];
+      ctx.fillStyle = '#c4d1a4'; ctx.font = '500 '+(36*u)+'px '+SANS;
+      ctx.fillText(T(ev===EVENTS[0] ? 'untilDay' : 'untilWedding'), W/2, cy0+66*u);
+      for (var k=0;k<4;k++){
+        var cx = cx0 + cw*(0.125+0.25*k);
+        ctx.fillStyle = '#f3eddf'; ctx.font = '500 '+(126*u)+'px '+SERIF; ctx.fillText(pad(vals[k]), cx, cy0+206*u);
+        ctx.fillStyle = '#c4d1a4'; ctx.font = '500 '+(32*u)+'px '+SANS; ctx.fillText(labs[k], cx, cy0+262*u);
+        if (k<3){ ctx.strokeStyle = 'rgba(243,237,223,.28)'; ctx.beginPath();
+          ctx.moveTo(cx0+cw*0.25*(k+1), cy0+110*u); ctx.lineTo(cx0+cw*0.25*(k+1), cy0+270*u); ctx.stroke(); }
       }
     }
-    ctx.fillStyle='rgba(243,237,223,.75)'; ctx.font='400 '+(36*u)+'px '+SANS; ctx.fillText(T('city'), W/2, H*0.962);
+
+    // 5) footer + thin inset frame
+    ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 14*u;
+    ctx.fillStyle = 'rgba(243,237,223,.9)'; ctx.font = '400 '+(34*u)+'px '+SANS; ctx.fillText(T('city'), W/2, 1856*u);
+    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(243,237,223,.45)'; ctx.lineWidth = 2*u; ctx.strokeRect(30*u,30*u,W-60*u,H-60*u);
   }
 
-  function statusPhotoSrc(){
-    var k = idx+1;
-    if (FIT[k] || k===2 || k===8 || k===9) k = 3;      // skip low-resolution or landscape photos
-    return 'images/photo-' + pad(k) + '.jpg';
+  function poolFrom(startK, count){
+    var k = POOL.indexOf(startK+0) >= 0 ? startK : 3, at = POOL.indexOf(k), out = [];
+    for (var j=0;j<count;j++) out.push('images/photo-' + pad(POOL[(at+j)%POOL.length]) + '.jpg');
+    return out;
   }
 
   function deliver(file){
@@ -296,24 +336,22 @@
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
     toast(T('tSaved'), 6000);
   }
-
   function busy(btn, on){ btn.disabled = on; }
+  function loadAll(srcs){ return Promise.all(srcs.map(loadImg)); }
 
-  // 7c. Status picture
+  // 7c. Status picture (one photo, countdown as of right now)
   q('shareStatusImg').addEventListener('click', function(){
     var btn = this; busy(btn,true); toast(T('tMaking'));
-    Promise.all([loadImg(statusPhotoSrc()), document.fonts ? document.fonts.ready : 0]).then(function(r){
+    Promise.all([loadAll(poolFrom(idx+1,1)), document.fonts ? document.fonts.ready : 0]).then(function(r){
       var c = document.createElement('canvas'); c.width=1080; c.height=1920;
-      drawCard(c.getContext('2d'), 1080, 1920, r[0], false);
-      return new Promise(function(res, rej){
-        c.toBlob(function(b){ b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', 0.92);
-      });
+      drawCard(c.getContext('2d'), 1080, 1920, r[0], 0, false);
+      return new Promise(function(res, rej){ c.toBlob(function(b){ b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', 0.93); });
     }).then(function(blob){
       toast('', 1); return deliver(new File([blob], 'yvette-theophile-countdown.jpg', {type:'image/jpeg'}));
     }).catch(function(){ toast(T('tFail'), 6000); }).then(function(){ busy(btn,false); });
   });
 
-  // 7d. Status video (the seconds tick live). Only offered where the browser can record MP4.
+  // 7d. Status video: photos cross-fade behind, seconds tick live. Offered where the browser can record MP4.
   var vidBtn = q('shareStatusVid'), VID_TYPE = '';
   if (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream){
     ['video/mp4;codecs=avc1','video/mp4'].some(function(t){ if (MediaRecorder.isTypeSupported(t)){ VID_TYPE=t; return true; } });
@@ -322,25 +360,25 @@
 
   vidBtn.addEventListener('click', function(){
     var btn = this; busy(btn,true);
-    var DUR = 15000, W = 720, H = 1280;
-    Promise.all([loadImg(statusPhotoSrc()), document.fonts ? document.fonts.ready : 0]).then(function(r){
+    var DUR = 20000, W = 720, H = 1280;
+    Promise.all([loadAll(poolFrom(idx+1,4)), document.fonts ? document.fonts.ready : 0]).then(function(r){
       var c = document.createElement('canvas'); c.width=W; c.height=H;
-      var ctx = c.getContext('2d'), img = r[0];
-      var rec = new MediaRecorder(c.captureStream(30), { mimeType: VID_TYPE, videoBitsPerSecond: 3500000 });
+      var ctx = c.getContext('2d'), photos = r[0];
+      var rec = new MediaRecorder(c.captureStream(30), { mimeType: VID_TYPE, videoBitsPerSecond: 4000000 });
       var chunks = [];
       rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
       return new Promise(function(res, rej){
         var t0 = performance.now(), timer;
         rec.onstop = function(){ clearInterval(timer); res(new Blob(chunks, {type:'video/mp4'})); };
         rec.onerror = rej;
-        drawCard(ctx, W, H, img, true);
+        drawCard(ctx, W, H, photos, 0, true);
         rec.start(500);
         timer = setInterval(function(){
           var el = performance.now()-t0;
-          try { drawCard(ctx, W, H, img, true); } catch(e){ clearInterval(timer); rej(e); return; }
+          try { drawCard(ctx, W, H, photos, Math.min(el, DUR-1), true); } catch(e){ clearInterval(timer); rej(e); return; }
           toast(T('tRec') + ' ' + Math.min(100, Math.round(el/DUR*100)) + '%');
           if (el >= DUR){ clearInterval(timer); rec.stop(); }
-        }, 100);
+        }, 66);
       });
     }).then(function(blob){
       toast('', 1); return deliver(new File([blob], 'yvette-theophile-countdown.mp4', {type:'video/mp4'}));

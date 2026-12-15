@@ -16,7 +16,7 @@ WHATSAPP
 - "Send on WhatsApp": sends a message with the link (the link counts down live).
 - "Post to my Status": makes a 9:16 picture with today's countdown and opens the share sheet
   (choose WhatsApp > My status). If sharing is not supported it downloads the picture instead.
-- "Status video": 15 second video with seconds ticking (Chrome on phone/computer).
+- "Status video": 20 second video, photos fading behind, seconds ticking (Chrome on phone/computer).
 - AFTER HOSTING: in index.html put your full web address in the og:image line,
   e.g. https://yourname.netlify.app/images/og-image.jpg so WhatsApp shows a nice preview card.
 - Share buttons work best from the hosted link (not from a file opened straight from a folder).
