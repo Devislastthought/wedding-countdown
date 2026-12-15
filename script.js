@@ -26,7 +26,13 @@
       rsvp:'Reach us to confirm you are coming',
       verse:'For I know the thoughts that I think toward you, saith the Lord, thoughts of peace, and not of evil, to give you an expected end.',
       liveNote:'Today is the day. Welcome, and God bless you.',
-      afterNote:'Thank you for celebrating with Yvette and Theophile.'
+      afterNote:'Thank you for celebrating with Yvette and Theophile.',
+      shareHead:'Share the countdown', shareWa:'Send on WhatsApp', shareImg:'Post to my Status', shareVid:'Status video, ticking live',
+      shareHintTxt:'The Status picture shows today\'s countdown. The link you send on WhatsApp counts down live.',
+      shareMsg:'Yvette & Theophile are getting married on Saturday 26 December 2026. Count down the days with us:',
+      daysToGo:'days to go', today:'Today is the day', city:'Kigali, Rwanda',
+      tMaking:'Making your picture…', tSaved:'Saved. In WhatsApp open Status, then pick it from your gallery.',
+      tRec:'Recording', tFail:'Could not make it here. Open the hosted link in Chrome and try again.'
     },
     rw:{
       invited:'Tubatumiye mu byishimo', dateLine:'Kuwa gatandatu, 26 Ukuboza 2026',
@@ -38,7 +44,13 @@
       rsvp:'Twandikire utwemeze ko uzaza',
       verse:'Erega nzi ibyo nibwira nzabagirira, ni amahoro si ibibi, kugirango mbareme umutima wibyo muzabona hanyuma. niko Uwiteka avuga.',
       liveNote:'Uyu munsi ni wo! Murakaza neza, Imana ibahe umugisha.',
-      afterNote:'Murakoze kwifatanya na Yvette na Theophile.'
+      afterNote:'Murakoze kwifatanya na Yvette na Theophile.',
+      shareHead:'Sangiza abandi', shareWa:'Ohereza kuri WhatsApp', shareImg:'Shyira kuri Status', shareVid:'Video ya Status, ibara ako kanya',
+      shareHintTxt:'Ifoto ya Status yerekana uko bihagaze uyu munsi. Link wohereza kuri WhatsApp yo ibara ako kanya.',
+      shareMsg:'Yvette na Theophile barakora ubukwe kuwa gatandatu 26 Ukuboza 2026. Dufatanye kubara iminsi:',
+      daysToGo:'iminsi isigaye', today:'Uyu munsi ni wo', city:'Kigali, Rwanda',
+      tMaking:'Turimo gutegura ifoto…', tSaved:'Byabitswe. Muri WhatsApp fungura Status, uhitemo iyi foto.',
+      tRec:'Turafata amashusho', tFail:'Ntibikunze hano. Fungura link kuri Chrome ugerageze nanone.'
     }
   };
   var lang = (navigator.language||'').toLowerCase().indexOf('rw')===0 ? 'rw' : 'en';
@@ -201,6 +213,139 @@
   q('openInv').addEventListener('click', function(){ dlg.showModal(); });
   q('closeInv').addEventListener('click', function(){ dlg.close(); });
   dlg.addEventListener('click', function(e){ if (e.target===dlg) dlg.close(); });
+
+  /* ===================== 7. SHARE (WhatsApp + Status) ===================== */
+  var toastEl = null, toastTimer;
+  function toast(msg, ms){
+    if (!toastEl){ toastEl=document.createElement('div'); toastEl.className='toast'; toastEl.setAttribute('role','status'); document.body.appendChild(toastEl); }
+    toastEl.textContent = msg; toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    if (ms) toastTimer = setTimeout(function(){ toastEl.hidden = true; }, ms);
+  }
+  var T = function(k){ return I18N[lang][k]; };
+  var pageUrl = (location.protocol==='http:'||location.protocol==='https:') ? location.href.split('#')[0] : '';
+  function shareText(){ return T('shareMsg') + (pageUrl ? ' ' + pageUrl : ''); }
+
+  // 7a. plain WhatsApp chat share (link counts down live for whoever opens it)
+  q('shareWa').addEventListener('click', function(){
+    window.open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener');
+  });
+
+  function loadImg(src){
+    return new Promise(function(res, rej){ var i=new Image(); i.onload=function(){res(i);}; i.onerror=rej; i.src=src; });
+  }
+  function nextEvent(now){ for (var i=0;i<EVENTS.length;i++){ if (EVENTS[i].t0>now) return EVENTS[i]; } return null; }
+
+  // 7b. draw one status card (1080 x 1920 design, scaled to any canvas size)
+  function drawCard(ctx, W, H, img, live){
+    var u = W/1080, now = Date.now();
+    var SERIF = '"Bodoni Moda","Didot",Georgia,serif', SANS = '"Hanken Grotesk",system-ui,sans-serif';
+    ctx.fillStyle = '#16201a'; ctx.fillRect(0,0,W,H);
+    var sc = Math.max(W/img.width, H/img.height), dw = img.width*sc, dh = img.height*sc;
+    ctx.drawImage(img, (W-dw)/2, (H-dh)*0.18, dw, dh);
+    var g = ctx.createLinearGradient(0, H*0.28, 0, H*0.66);
+    g.addColorStop(0,'rgba(22,32,26,0)'); g.addColorStop(1,'rgba(22,32,26,0.96)');
+    ctx.fillStyle = g; ctx.fillRect(0, H*0.28, W, H);
+    ctx.strokeStyle = 'rgba(170,183,141,.55)'; ctx.lineWidth = 2*u; ctx.strokeRect(36*u,36*u,W-72*u,H-72*u);
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#f3eddf'; ctx.font = 'italic 400 '+(132*u)+'px '+SERIF; ctx.fillText('Yvette', W/2, H*0.585);
+    ctx.fillStyle = '#aab78d'; ctx.font = '400 '+(70*u)+'px '+SERIF; ctx.fillText('&', W/2, H*0.64);
+    ctx.fillStyle = '#f3eddf'; ctx.font = 'italic 400 '+(132*u)+'px '+SERIF; ctx.fillText('Theophile', W/2, H*0.715);
+    ctx.font = '400 '+(50*u)+'px '+SERIF; ctx.fillText('26 December 2026', W/2, H*0.765);
+
+    ctx.strokeStyle = 'rgba(170,183,141,.5)'; ctx.lineWidth = 2*u;
+    ctx.beginPath(); ctx.moveTo(W*0.12, H*0.785); ctx.lineTo(W*0.88, H*0.785); ctx.stroke();
+
+    var ev = nextEvent(now);
+    if (!ev){
+      ctx.fillStyle='#f3eddf'; ctx.font='italic 400 '+(84*u)+'px '+SERIF; ctx.fillText(T('today'), W/2, H*0.88);
+    } else {
+      var diff = Math.max(0, Math.floor((ev.t0-now)/1000));
+      var d = Math.floor(diff/86400), h = Math.floor(diff%86400/3600), m = Math.floor(diff%3600/60), sec = diff%60;
+      if (!live){
+        ctx.fillStyle='#f3eddf'; ctx.font='500 '+(250*u)+'px '+SERIF; ctx.fillText(String(d), W/2, H*0.885);
+        ctx.fillStyle='#aab78d'; ctx.font='500 '+(46*u)+'px '+SANS; ctx.fillText(T('daysToGo'), W/2, H*0.922);
+      } else {
+        var vals=[d,h,m,sec], labs=[T('days'),T('hours'),T('minutes'),T('seconds')];
+        for (var i=0;i<4;i++){
+          var cx = W*(0.14+0.24*i);
+          ctx.fillStyle='#f3eddf'; ctx.font='500 '+(128*u)+'px '+SERIF; ctx.fillText(pad(vals[i]), cx, H*0.88);
+          ctx.fillStyle='#aab78d'; ctx.font='500 '+(34*u)+'px '+SANS; ctx.fillText(labs[i], cx, H*0.915);
+          if (i<3){ ctx.strokeStyle='rgba(170,183,141,.35)'; ctx.beginPath(); ctx.moveTo(W*(0.26+0.24*i),H*0.82); ctx.lineTo(W*(0.26+0.24*i),H*0.92); ctx.stroke(); }
+        }
+      }
+    }
+    ctx.fillStyle='rgba(243,237,223,.75)'; ctx.font='400 '+(36*u)+'px '+SANS; ctx.fillText(T('city'), W/2, H*0.962);
+  }
+
+  function statusPhotoSrc(){
+    var k = idx+1;
+    if (FIT[k] || k===2 || k===8 || k===9) k = 3;      // skip low-resolution or landscape photos
+    return 'images/photo-' + pad(k) + '.jpg';
+  }
+
+  function deliver(file){
+    var data = { files:[file], text: shareText() };
+    if (navigator.canShare && navigator.canShare(data)){
+      return navigator.share(data).catch(function(e){ if (e && e.name==='AbortError') return; throw e; });
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+    toast(T('tSaved'), 6000);
+  }
+
+  function busy(btn, on){ btn.disabled = on; }
+
+  // 7c. Status picture
+  q('shareStatusImg').addEventListener('click', function(){
+    var btn = this; busy(btn,true); toast(T('tMaking'));
+    Promise.all([loadImg(statusPhotoSrc()), document.fonts ? document.fonts.ready : 0]).then(function(r){
+      var c = document.createElement('canvas'); c.width=1080; c.height=1920;
+      drawCard(c.getContext('2d'), 1080, 1920, r[0], false);
+      return new Promise(function(res, rej){
+        c.toBlob(function(b){ b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', 0.92);
+      });
+    }).then(function(blob){
+      toast('', 1); return deliver(new File([blob], 'yvette-theophile-countdown.jpg', {type:'image/jpeg'}));
+    }).catch(function(){ toast(T('tFail'), 6000); }).then(function(){ busy(btn,false); });
+  });
+
+  // 7d. Status video (the seconds tick live). Only offered where the browser can record MP4.
+  var vidBtn = q('shareStatusVid'), VID_TYPE = '';
+  if (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream){
+    ['video/mp4;codecs=avc1','video/mp4'].some(function(t){ if (MediaRecorder.isTypeSupported(t)){ VID_TYPE=t; return true; } });
+  }
+  if (VID_TYPE) vidBtn.hidden = false;
+
+  vidBtn.addEventListener('click', function(){
+    var btn = this; busy(btn,true);
+    var DUR = 15000, W = 720, H = 1280;
+    Promise.all([loadImg(statusPhotoSrc()), document.fonts ? document.fonts.ready : 0]).then(function(r){
+      var c = document.createElement('canvas'); c.width=W; c.height=H;
+      var ctx = c.getContext('2d'), img = r[0];
+      var rec = new MediaRecorder(c.captureStream(30), { mimeType: VID_TYPE, videoBitsPerSecond: 3500000 });
+      var chunks = [];
+      rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+      return new Promise(function(res, rej){
+        var t0 = performance.now(), timer;
+        rec.onstop = function(){ clearInterval(timer); res(new Blob(chunks, {type:'video/mp4'})); };
+        rec.onerror = rej;
+        drawCard(ctx, W, H, img, true);
+        rec.start(500);
+        timer = setInterval(function(){
+          var el = performance.now()-t0;
+          try { drawCard(ctx, W, H, img, true); } catch(e){ clearInterval(timer); rej(e); return; }
+          toast(T('tRec') + ' ' + Math.min(100, Math.round(el/DUR*100)) + '%');
+          if (el >= DUR){ clearInterval(timer); rec.stop(); }
+        }, 100);
+      });
+    }).then(function(blob){
+      toast('', 1); return deliver(new File([blob], 'yvette-theophile-countdown.mp4', {type:'video/mp4'}));
+    }).catch(function(){ toast(T('tFail'), 6000); }).then(function(){ busy(btn,false); });
+  });
 
   applyLang(lang);
 })();

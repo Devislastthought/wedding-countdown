@@ -179,6 +179,19 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 }
 .verse cite{display:block;margin-top:8px;font-family:var(--sans);font-style:normal;font-size:.85rem;color:var(--mute)}
 
+/* share */
+.share{margin-top:clamp(20px,3.4vh,32px)}
+.share>p:first-child{color:var(--mute);font-size:.95rem;margin-bottom:10px}
+.share-row{display:flex;flex-wrap:wrap;gap:12px}
+.btn.wa{border-color:var(--sage);color:var(--ivory)}
+.btn.wa[disabled]{opacity:.6;cursor:progress}
+.share-hint{margin-top:10px;font-size:.84rem;color:var(--mute);max-width:52ch}
+.toast{
+  position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ivory);color:var(--ink);padding:12px 20px;border-radius:99px;font-size:.92rem;font-weight:500;
+  box-shadow:0 12px 30px rgba(0,0,0,.4);z-index:50;max-width:min(92vw,460px);text-align:center;
+}
+
 /* invitation dialog */
 dialog{
   margin:auto;border:0;background:transparent;max-width:min(94vw,720px);max-height:94vh;overflow:visible;

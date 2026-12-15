@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#17211b">
 <meta property="og:title" content="Yvette &amp; Theophile · 26.12.2026">
 <meta property="og:description" content="You are invited. Count the days with us.">
-<meta property="og:image" content="images/photo-03.jpg">
+<!-- After hosting, replace the two lines below with your full web address (WhatsApp needs a full URL to show the preview card) -->
+<meta property="og:image" content="images/og-image.jpg">
+<meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400;1,6..96,500&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
@@ -40,8 +42,8 @@
     <div class="topbar">
       <p class="invited" data-i18n="invited">With joy, we invite you</p>
       <div class="lang" role="group" aria-label="Language">
-        <button data-lang="en" aria-pressed="true">English</button>
-        <button data-lang="rw" aria-pressed="false">kinyarwanda</button>
+        <button data-lang="en" aria-pressed="true">EN</button>
+        <button data-lang="rw" aria-pressed="false">RW</button>
       </div>
     </div>
 
@@ -94,6 +96,16 @@
     <div class="actions">
       <button class="btn primary" id="ics" data-i18n="cal">Add to my calendar</button>
       <button class="btn" id="openInv" data-i18n="inv">See the invitation</button>
+    </div>
+
+    <div class="share">
+      <p data-i18n="shareHead">Share the countdown</p>
+      <div class="share-row">
+        <button class="btn wa" id="shareWa" data-i18n="shareWa">Send on WhatsApp</button>
+        <button class="btn wa" id="shareStatusImg" data-i18n="shareImg">Post to my Status</button>
+        <button class="btn wa" id="shareStatusVid" data-i18n="shareVid" hidden>Status video, ticking live</button>
+      </div>
+      <p class="share-hint" id="shareHint" data-i18n="shareHintTxt">The Status picture shows today's countdown. The link you send on WhatsApp counts down live.</p>
     </div>
 
     <div class="rsvp">
